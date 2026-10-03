@@ -2,7 +2,7 @@
   "version": 2,
   "framework": null,
   "installCommand": "npm install",
-  "buildCommand": "npx vite build && npx esbuild server/api.ts --bundle --platform=node --format=esm --packages=external --outfile=api/index.js",
+  "buildCommand": "npx vite build && npx esbuild server/api.ts --bundle --platform=node --format=esm --packages=external --outfile=api/_app.js",
   "outputDirectory": "dist/public",
   "functions": {
     "api/index.js": {
@@ -10,7 +10,13 @@
     }
   },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.js" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index.js"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }

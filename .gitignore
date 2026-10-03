@@ -11,3 +11,4 @@ vite.config.ts.*
 .config-cartographer
 .vercel
 .env*.local
+api/_app.js

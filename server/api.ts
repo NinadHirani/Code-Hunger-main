@@ -45,18 +45,11 @@ function init(): Promise<void> {
 
 // Vercel serverless handler
 export default async function handler(req: any, res: any) {
-  // Normalize URL when Vercel rewrites the request
-  if (req.headers && req.headers["x-matched-path"]) {
-    const matchedPath = req.headers["x-matched-path"] as string;
-    if (matchedPath && matchedPath !== "/api/index.ts") {
-      req.url = matchedPath;
-    }
-  }
-
-  // Handle case where req.url was stripped to /index.ts or /api/index.ts
-  if (req.url && (req.url.startsWith("/api/index.ts") || req.url.startsWith("/api/index"))) {
-    const originalUrl = req.url.replace(/^\/api\/index(\.ts)?/, "");
-    req.url = originalUrl ? (originalUrl.startsWith("/") ? originalUrl : `/${originalUrl}`) : "/";
+  // Vercel rewrites keep the original path in req.url (e.g. /api/problems).
+  // Only strip a leading /api/index or /api/index.js if a platform passes the function path through.
+  if (req.url && /^\/api\/index(\.(js|ts))?(\/|\?|$)/.test(req.url)) {
+    const rest = req.url.replace(/^\/api\/index(\.(js|ts))?/, "");
+    req.url = rest ? (rest.startsWith("/") || rest.startsWith("?") ? rest : `/${rest}`) : "/";
   }
 
   await init();
