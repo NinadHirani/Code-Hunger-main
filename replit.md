@@ -73,4 +73,7 @@ Simulated code execution environment:
 - **Vercel/Netlify Ready**: Static asset serving and deployment configuration
 - **Environment Variables**: DATABASE_URL and Firebase configuration keys required
 
+## TEAM MEMBERS
+Ninad Hirani, Kushal Kakadiya, Yash Kacha
+
 The application is designed to be easily deployable with environment-specific configurations for development and production environments.
