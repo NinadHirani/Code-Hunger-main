@@ -18,6 +18,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Generate lockfile repair for review (temporary)
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          git diff -- package-lock.json
       - run: npm ci --ignore-scripts
         id: install
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
