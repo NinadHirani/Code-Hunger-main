@@ -1,5 +1,6 @@
 import React from "react";
 import { BsChevronUp, BsChevronDown } from "react-icons/bs";
+import { JUDGE_PAUSED, JUDGE_PAUSE_MESSAGE } from "@shared/judge-policy";
 
 type EditorFooterProps = {
 	handleRun: () => void;
@@ -29,17 +30,18 @@ const EditorFooter: React.FC<EditorFooterProps> = ({ handleRun, handleSubmit, is
 					</button>
 				</div>
 				<div className='ml-auto flex items-center space-x-4'>
+					{JUDGE_PAUSED && <span role="status" className="text-xs text-dark-label-2" title={JUDGE_PAUSE_MESSAGE}>Judging paused</span>}
 					<button
 						className='px-3 py-1.5 text-sm font-medium items-center whitespace-nowrap transition-all focus:outline-none inline-flex bg-dark-fill-3  hover:bg-dark-fill-2 text-dark-label-2 rounded-lg disabled:opacity-50'
 						onClick={handleRun}
-						disabled={isRunning}
+						disabled={JUDGE_PAUSED || isRunning}
 					>
 						{isRunning ? "Running..." : "Run"}
 					</button>
 					<button
 						className='px-3 py-1.5 font-medium items-center transition-all focus:outline-none inline-flex text-sm text-white bg-dark-green-s hover:bg-green-3 rounded-lg disabled:opacity-50'
 						onClick={handleSubmit}
-						disabled={isRunning}
+						disabled={JUDGE_PAUSED || isRunning}
 					>
 						Submit
 					</button>
