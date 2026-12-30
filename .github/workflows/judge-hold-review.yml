@@ -26,3 +26,5 @@ jobs:
         run: npm run check
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run build
+      - name: Verify running local portfolio demo (no external execution)
+        run: node scripts/portfolio-smoke.mjs
