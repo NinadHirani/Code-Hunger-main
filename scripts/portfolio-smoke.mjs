@@ -31,6 +31,8 @@ try{
   const identifier=problems[0].slug||problems[0].id;
   assert.equal(typeof identifier,'string');
   assert.ok(await expectJson('/api/problems/'+encodeURIComponent(identifier),200));
+  const detailPage=await fetch(root+'/problems/'+encodeURIComponent(identifier));
+  assert.equal(detailPage.status,200);assert.match(await detailPage.text(),/<html/i);
   assert.equal((await expectJson('/api/execute',503,{method:'POST',headers:{'content-type':'application/json'},body:'{}'})).code,'JUDGE_PAUSED');
   assert.equal((await expectJson('/api/submissions',503,{method:'POST',headers:{'content-type':'application/json'},body:'{}'})).code,'JUDGE_PAUSED');
   console.log('PASS homepage, health, catalogue, problem detail, both paused judge gates (loopback only)');

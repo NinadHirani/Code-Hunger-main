@@ -37,7 +37,7 @@ function secureResult(data: any) {
   return createHash('sha256').update(JSON.stringify(data)).digest('hex');
 }
 
-export async function registerRoutes(app: Express): Promise<Server> {
+export async function registerRoutes(app: Express, allowRootApi = false): Promise<Server> {
   const apiRouter = Router();
 
   // Health check - useful to verify API is alive on Vercel
@@ -443,7 +443,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Mount API router for both `/api` prefix and root `/` (handles both standard Express and Vercel serverless rewrites)
   app.use("/api", apiRouter);
-  app.use("/", apiRouter);
+  if (allowRootApi) app.use("/", apiRouter);
 
   const httpServer = createServer(app);
   return httpServer;

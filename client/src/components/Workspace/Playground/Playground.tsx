@@ -11,6 +11,7 @@ import { cpp } from "@codemirror/lang-cpp";
 import EditorFooter from "./EditorFooter";
 import { toast } from "react-toastify";
 import useLocalStorage from "@/hooks/useLocalStorage";
+import { JUDGE_PAUSED, JUDGE_PAUSE_MESSAGE } from "@shared/judge-policy";
 import { useQuery } from "@tanstack/react-query";
 import { getDetailedProblem } from "@/data/problems";
 
@@ -53,7 +54,7 @@ interface Problem {
 	testCases: { input: Record<string, unknown>; expected: unknown }[];
 }
 
-type UserCodeStore = Record<Language, string>;
+type UserCodeStore = Partial<Record<Language, string>>;
 
 const getLanguageExtension = (lang: Language) => {
 	switch (lang) {
@@ -63,143 +64,6 @@ const getLanguageExtension = (lang: Language) => {
 		default: return javascript();
 	}
 };
-
-function runClientSideJS(code: string, testCases: { input: Record<string, unknown>; expected: unknown }[]): TestResult[] {
-	const results: TestResult[] = [];
-	
-	const helpers = `
-		function ListNode(val, next) {
-			this.val = (val === undefined ? 0 : val);
-			this.next = (next === undefined ? null : next);
-		}
-		function TreeNode(val, left, right) {
-			this.val = (val === undefined ? 0 : val);
-			this.left = (left === undefined ? null : left);
-			this.right = (right === undefined ? null : right);
-		}
-		function arrayToLinkedList(arr) {
-			if (!arr || !Array.isArray(arr) || arr.length === 0) return null;
-			const head = new ListNode(arr[0]);
-			let curr = head;
-			for (let i = 1; i < arr.length; i++) {
-				curr.next = new ListNode(arr[i]);
-				curr = curr.next;
-			}
-			return head;
-		}
-		function linkedListToArray(head) {
-			const arr = [];
-			let curr = head;
-			let count = 0;
-			while (curr && count < 10000) {
-				arr.push(curr.val);
-				curr = curr.next;
-				count++;
-			}
-			return arr;
-		}
-		function arrayToTree(arr) {
-			if (!arr || !Array.isArray(arr) || arr.length === 0 || arr[0] === null) return null;
-			const root = new TreeNode(arr[0]);
-			const queue = [root];
-			let i = 1;
-			while (queue.length > 0 && i < arr.length) {
-				const curr = queue.shift();
-				if (!curr) continue;
-				if (arr[i] !== null && arr[i] !== undefined) {
-					curr.left = new TreeNode(arr[i]);
-					queue.push(curr.left);
-				}
-				i++;
-				if (i < arr.length && arr[i] !== null && arr[i] !== undefined) {
-					curr.right = new TreeNode(arr[i]);
-					queue.push(curr.right);
-				}
-				i++;
-			}
-			return root;
-		}
-		function treeToArray(root) {
-			if (!root) return [];
-			const res = [];
-			const queue = [root];
-			while (queue.length > 0) {
-				const node = queue.shift();
-				if (node) {
-					res.push(node.val);
-					queue.push(node.left);
-					queue.push(node.right);
-				} else {
-					res.push(null);
-				}
-			}
-			while (res.length > 0 && res[res.length - 1] === null) res.pop();
-			return res;
-		}
-	`;
-
-	const fnMatch = code.match(/function\s+([a-zA-Z0-9_$]+)\s*\(/) || 
-	                code.match(/(?:const|let|var)\s+([a-zA-Z0-9_$]+)\s*=\s*(?:function|\([^)]*\)\s*=>)/);
-	const fnName = fnMatch ? fnMatch[1] : null;
-
-	for (let i = 0; i < testCases.length; i++) {
-		const tc = testCases[i];
-		try {
-			const runner = new Function("input", `
-				${helpers}
-				${code}
-				
-				const targetFn = ${fnName ? fnName : 'undefined'};
-				if (typeof targetFn !== 'function') {
-					throw new Error('Solution function not found in code');
-				}
-				
-				const args = Object.entries(input).map(([k, v]) => {
-					if (k === 'head' || k === 'l1' || k === 'l2' || k === 'list1' || k === 'list2') {
-						return arrayToLinkedList(v);
-					}
-					if (k === 'root' || k === 'p' || k === 'q' || k === 'tree1' || k === 'tree2') {
-						return arrayToTree(v);
-					}
-					return v;
-				});
-
-				let result = targetFn(...args);
-				if (result && typeof result === 'object') {
-					if ('next' in result) {
-						result = linkedListToArray(result);
-					} else if ('left' in result || 'right' in result) {
-						result = treeToArray(result);
-					}
-				}
-				return result;
-			`);
-
-			const actual = runner(tc.input);
-			const expectedStr = JSON.stringify(tc.expected);
-			const actualStr = JSON.stringify(actual);
-			const passed = actualStr === expectedStr;
-
-			results.push({
-				testCase: i + 1,
-				passed,
-				input: JSON.stringify(tc.input),
-				expected: expectedStr,
-				actual: actualStr,
-			});
-		} catch (err: any) {
-			results.push({
-				testCase: i + 1,
-				passed: false,
-				input: JSON.stringify(tc.input),
-				expected: JSON.stringify(tc.expected),
-				actual: "Error",
-				error: err?.message || "Execution Error",
-			});
-		}
-	}
-	return results;
-}
 
 const Playground: React.FC<PlaygroundProps> = ({ problemSlug, setSuccess, setSolved }) => {
 	const [selectedLanguage, setSelectedLanguage] = useState<Language>("javascript");
@@ -244,13 +108,9 @@ const Playground: React.FC<PlaygroundProps> = ({ problemSlug, setSuccess, setSol
 
 	const [userCode, setUserCode] = useLocalStorage<UserCodeStore>(
 		`code-${problemSlug}`,
-		{
-			javascript: "",
-			python: "",
-			java: "",
-			cpp: ""
-		}
+		{}
 	);
+	const [practiced, setPracticed] = useLocalStorage<boolean>(`practice-${problemSlug}`, false);
 
 	// Collaboration WebSocket logic
 	useEffect(() => {
@@ -284,21 +144,8 @@ const Playground: React.FC<PlaygroundProps> = ({ problemSlug, setSuccess, setSol
 		}
 	}, []);
 
-	useEffect(() => {
-		if (currentProblem?.starterCode) {
-			setUserCode((prev: UserCodeStore) => {
-				const updated = { ...prev };
-				(["javascript", "python", "java", "cpp"] as Language[]).forEach((lang) => {
-					if (!updated[lang] || updated[lang].trim() === "") {
-						updated[lang] = currentProblem.starterCode[lang] || "";
-					}
-				});
-				return updated;
-			});
-		}
-	}, [currentProblem?.starterCode, setUserCode]);
-
-	const currentCode = userCode[selectedLanguage] || getDefaultCode(selectedLanguage);
+	const storedCode = userCode?.[selectedLanguage];
+	const currentCode = typeof storedCode === "string" ? storedCode : getDefaultCode(selectedLanguage);
 
 	const handleCodeChange = (value: string) => {
 		setUserCode((prev: UserCodeStore) => ({
@@ -322,6 +169,11 @@ const Playground: React.FC<PlaygroundProps> = ({ problemSlug, setSuccess, setSol
 	});
 
 	const handleRun = async () => {
+		if (JUDGE_PAUSED) {
+			setShowConsole(true);
+			setConsoleOutput([{ type: "info", message: JUDGE_PAUSE_MESSAGE }]);
+			return;
+		}
 		const testCases = currentProblem?.testCases;
 		if (!testCases || testCases.length === 0) {
 			toast.error("No test cases available");
@@ -363,15 +215,6 @@ const Playground: React.FC<PlaygroundProps> = ({ problemSlug, setSuccess, setSol
 			executionError = err.message || "Network error";
 		}
 
-		// Client-side fallback for JavaScript if API failed or returned server error
-		if (!results && selectedLanguage === "javascript") {
-			try {
-				results = runClientSideJS(currentCode, testCases);
-				executionError = null;
-			} catch (fallbackErr: any) {
-				executionError = fallbackErr.message || "Client execution failed";
-			}
-		}
 
 		if (results) {
 			setTestResults(results);
@@ -394,6 +237,11 @@ const Playground: React.FC<PlaygroundProps> = ({ problemSlug, setSuccess, setSol
 	};
 
 	const handleSubmit = async () => {
+		if (JUDGE_PAUSED) {
+			setShowConsole(true);
+			setConsoleOutput([{ type: "info", message: JUDGE_PAUSE_MESSAGE }]);
+			return;
+		}
 		const testCases = currentProblem?.testCases;
 		if (!testCases || testCases.length === 0) {
 			toast.error("No test cases available");
@@ -434,15 +282,6 @@ const Playground: React.FC<PlaygroundProps> = ({ problemSlug, setSuccess, setSol
 			submissionError = err.message || "Network error";
 		}
 
-		// Client-side fallback for JavaScript
-		if (!results && selectedLanguage === "javascript") {
-			try {
-				results = runClientSideJS(currentCode, testCases);
-				submissionError = null;
-			} catch (fallbackErr: any) {
-				submissionError = fallbackErr.message || "Client execution failed";
-			}
-		}
 
 		if (results) {
 			setTestResults(results);
@@ -475,8 +314,8 @@ const Playground: React.FC<PlaygroundProps> = ({ problemSlug, setSuccess, setSol
 						status: allPassed ? "Accepted" : "Wrong Answer",
 						passedCount,
 						totalCount,
-						runtime: allPassed ? Math.floor(Math.random() * 80) + 15 : null,
-						memory: allPassed ? Math.floor(Math.random() * 40) + 10 : null,
+						runtime: null,
+						memory: null,
 					})
 				});
 			} catch {
@@ -514,6 +353,20 @@ const Playground: React.FC<PlaygroundProps> = ({ problemSlug, setSuccess, setSol
 
 			<Split className='h-[calc(100vh-94px)]' direction='vertical' sizes={[60, 40]} minSize={60}>
 				<div className='w-full overflow-auto'>
+					<div className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs text-gray-300 bg-dark-layer-1">
+						<span>Local draft (this browser)</span>
+						<button type="button" className="rounded bg-dark-fill-3 px-2 py-1 text-white"
+							onClick={() => {
+								if (window.confirm("Reset this language draft to its starter code?")) {
+									handleCodeChange(getDefaultCode(selectedLanguage));
+								}
+							}}>Reset draft</button>
+						<button type="button" aria-pressed={practiced === true}
+							className="rounded bg-dark-fill-3 px-2 py-1 text-white"
+							onClick={() => setPracticed(practiced !== true)}>
+							{practiced === true ? "Practiced locally ✓" : "Mark practiced"}
+						</button>
+					</div>
 					<CodeMirror
 						value={currentCode}
 						theme={vscodeDark}

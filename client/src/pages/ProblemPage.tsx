@@ -20,7 +20,7 @@ const ProblemPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-dark-layer-2">
       <Topbar problemPage />
-      <Workspace problemSlug={slug} />
+      <Workspace key={slug} problemSlug={slug} />
     </div>
   );
 };

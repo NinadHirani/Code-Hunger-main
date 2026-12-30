@@ -73,12 +73,12 @@ const Topbar: React.FC<TopbarProps> = ({ problemPage }) => {
 				{/* Center Section: Problem Navigation (only on problem page) */}
 				{problemPage && (
 					<div className='flex items-center gap-3 justify-center bg-dark-fill-3/50 rounded-lg p-1'>
-						<div
+						<button type="button" aria-label="Previous problem"
 							className='flex items-center justify-center rounded-md bg-dark-fill-3 hover:bg-dark-fill-2 h-7 w-7 cursor-pointer transition-colors'
 							onClick={() => handleProblemChange(false)}
 						>
 							<FaChevronLeft className="text-xs" />
-						</div>
+						</button>
 						<Link
 							href='/'
 							className='flex items-center gap-2 font-medium px-2 py-1 text-dark-gray-8 cursor-pointer hover:bg-dark-fill-2 rounded-md transition-colors'
@@ -86,12 +86,12 @@ const Topbar: React.FC<TopbarProps> = ({ problemPage }) => {
 							<BsList className="text-lg" />
 							<p className="hidden md:block text-sm">Problem List</p>
 						</Link>
-						<div
+						<button type="button" aria-label="Next problem"
 							className='flex items-center justify-center rounded-md bg-dark-fill-3 hover:bg-dark-fill-2 h-7 w-7 cursor-pointer transition-colors'
 							onClick={() => handleProblemChange(true)}
 						>
 							<FaChevronRight className="text-xs" />
-						</div>
+						</button>
 					</div>
 				)}
 

@@ -6,6 +6,7 @@ A coding-practice and contest interface built with React, TypeScript, Vite and a
 
 - Browse the seeded problem catalogue and individual problem details.
 - Explore the editor, contest pages, learning paths, profiles and progress UI.
+- Practice locally: drafts are saved separately by problem and language in this browser, including empty drafts. Reset the current language or mark a problem practiced manually; this marker is not a scored submission.
 - Use the built-in in-memory storage for disposable demonstrations.
 - See a clear unavailable state when execution or scored submission is requested.
 
@@ -34,6 +35,8 @@ npm run build
 node scripts/portfolio-smoke.mjs
 ```
 
-The smoke test starts an isolated built server on the loopback interface, checks the homepage, health endpoint, seeded catalogue and a problem page, and confirms both judge endpoints return 503 rather than executing an input.
+The smoke test starts an isolated built server on the loopback interface, checks the homepage, health endpoint, seeded catalogue, problem API and direct browser-route HTML, and confirms both judge endpoints return 503 rather than executing an input.
+
+Optional browser regression check (with a disposable local server already running): install Python Playwright and its Chromium browser in a test virtual environment, then run `CODE_HUNGER_TEST_URL=http://127.0.0.1:3000 python scripts/check-local-practice.py`. It checks local drafts and manual practice at desktop and phone viewport sizes, with external browser requests blocked. This does not validate hosted collaboration or real accounts.
 
 See [judge release gate](docs/judge-release-readiness.md) for the independent review requirements before any hosted judge or real-user release. No claim of commercial launch readiness or verified ownership of third-party exercise content is made.
